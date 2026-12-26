@@ -1,0 +1,13 @@
+{
+  "name": "aurora-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aurora — 现代化聊天社交平台",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
