@@ -1355,14 +1355,20 @@ A.chat.onEvent = function (type, data) {
       break;
     }
     case 'presence': {
+      const applyPresence = (user) => {
+        user.online = data.online;
+        user.lastSeen = data.lastSeen;
+        if (data.nickname) user.nickname = data.nickname;
+        if (data.avatar !== undefined) user.avatar = data.avatar;
+        if (data.avatarUrl !== undefined) user.avatarUrl = data.avatarUrl;
+      };
       const friend = A.state.friends.find((f) => f.user.id === data.userId);
-      if (friend) {
-        friend.user.online = data.online;
-        friend.user.lastSeen = data.lastSeen;
-        if (data.nickname) friend.user.nickname = data.nickname;
-        if (data.avatar !== undefined) friend.user.avatar = data.avatar;
-        if (data.avatarUrl !== undefined) friend.user.avatarUrl = data.avatarUrl;
-      }
+      if (friend) applyPresence(friend.user);
+      /* 群详情面板走的是缓存快照（loadGroup 同 id 不重新拉取），必须同步成员在线状态，头像绿点才会实时刷新 */
+      const detailMember = A.state.detailGroup && Array.isArray(A.state.detailGroup.members)
+        ? A.state.detailGroup.members.find((u) => u.id === data.userId)
+        : null;
+      if (detailMember) applyPresence(detailMember);
       for (const c of A.state.conversations) {
         if (c.peerId === data.userId) {
           c.onlineCount = data.online ? 1 : 0;
@@ -1371,8 +1377,10 @@ A.chat.onEvent = function (type, data) {
           if (data.avatarUrl !== undefined) c.avatarUrl = data.avatarUrl;
           if (A.state.activeId === c.id) A.chat.renderHeader(c);
         }
-        if (c.type === 'group' && data.userId && c.id === A.state.activeId) {
-          /* online count refresh handled by conversation event */
+        if (c.type === 'group' && c.id === A.state.activeId && A.state.detailGroup && A.state.detailGroup.id === c.groupId) {
+          /* 服务端上下线只推 presence 事件，群头部的在线人数需要按成员在线状态重算 */
+          c.onlineCount = A.state.detailGroup.members.filter((u) => u.online).length;
+          A.chat.renderHeader(c);
         }
       }
       A.chat.renderList();
