@@ -253,6 +253,8 @@ const REMOTE_DB_KEY = SECRETS.upstashKey || 'aurora:db';
 const remoteEnabled = Boolean(UPSTASH_URL && UPSTASH_TOKEN);
 let remoteTimer = null;
 let remoteInFlight = false;
+// 远程库读取失败（网络/鉴权/格式错误）时为 true：此时禁止用本地空库覆盖远程数据
+let remoteLoadFailed = false;
 let remoteFailures = 0;
 
 function remoteSet(payload) {
@@ -282,7 +284,8 @@ function remoteSet(payload) {
 }
 
 function scheduleRemoteSave() {
-  if (!remoteEnabled || remoteTimer) return;
+  // 远程读取失败后禁止推送，否则本地空库/旧库会覆盖远程数据
+  if (!remoteEnabled || remoteLoadFailed || remoteTimer) return;
   remoteTimer = setTimeout(() => {
     remoteTimer = null;
     remoteSet(JSON.stringify(db));
@@ -292,7 +295,7 @@ function scheduleRemoteSave() {
 // 退出前把内存里的最新数据同步到远程（若已有保存在进行中，等它结束后再发最新快照）
 function flushRemote() {
   return new Promise((resolve) => {
-    if (!remoteEnabled) return resolve();
+    if (!remoteEnabled || remoteLoadFailed) return resolve();
     if (remoteTimer) {
       clearTimeout(remoteTimer);
       remoteTimer = null;
@@ -332,7 +335,11 @@ async function loadRemote() {
       return false;
     }
     const parsed = JSON.parse(data.result);
-    if (!parsed || !Array.isArray(parsed.users)) return false;
+    if (!parsed || !Array.isArray(parsed.users)) {
+      // 远程内容不符合预期，宁可不用也不能被本地默认数据覆盖
+      remoteLoadFailed = true;
+      return false;
+    }
     db = Object.assign(db, parsed);
     db.reads = db.reads || {};
     db.audit = db.audit || [];
@@ -357,6 +364,7 @@ async function loadRemote() {
     return true;
   } catch (err) {
     console.error('[remote] load failed:', err.message);
+    remoteLoadFailed = true;
     return false;
   }
 }
@@ -5234,7 +5242,12 @@ process.on('uncaughtException', (err) => {
   backfillWelcomeDms();
   cleanupOrphanMessages();
   publishReleaseAnnouncement();
-  if (remoteEnabled && !remoteLoaded) scheduleRemoteSave();
+  if (remoteEnabled && remoteLoadFailed) {
+    console.error('[remote] remote load failed at startup; remote writes disabled to protect remote data');
+  } else if (remoteEnabled && !remoteLoaded) {
+    // 仅当远程库确实为空（首次部署）时才把本地数据推上去
+    scheduleRemoteSave();
+  }
   STARTUP_DATA_SOURCE = remoteLoaded ? 'upstash' : 'local';
   console.log(
     '[aurora] ready · users:',
