@@ -197,7 +197,9 @@ A.chat.open = async function (convId) {
   A.state.replyTo = null;
   A.chat.updateReplyBar();
   A.nav.sync();
-  document.getElementById('app').classList.add('chat-open');
+  const appEl = document.getElementById('app');
+  appEl.classList.remove('detail-open');
+  appEl.classList.add('chat-open');
   A.closeModal();
   const conv = A.state.conversations.find((c) => c.id === convId);
   document.getElementById('chatEmpty').classList.add('hidden');
@@ -240,7 +242,9 @@ A.chat.closeChat = function () {
   A.chat.updateReplyBar();
   document.getElementById('chatRoom').classList.add('hidden');
   document.getElementById('chatEmpty').classList.remove('hidden');
-  document.getElementById('app').classList.remove('chat-open');
+  const appEl = document.getElementById('app');
+  appEl.classList.remove('chat-open');
+  appEl.classList.remove('detail-open');
   A.chat.renderList();
   A.chat.renderDetail();
   A.nav.sync();
@@ -1138,11 +1142,14 @@ A.chat.renderDetail = function () {
     pane.innerHTML = '';
     return;
   }
+  // 平板/手机上详情是覆盖式抽屉，需要一个常驻的关闭按钮
+  const closeButton = `<button class="detail-close" data-action="detail-close" title="${A.t('关闭')}"><svg><use href="#i-x"/></svg></button>`;
+  const setPane = (html) => { pane.innerHTML = closeButton + html; };
   if (A.state.view === 'contacts' && A.state.selectedFriendId) {
     const friend = A.state.friends.find((f) => f.user.id === A.state.selectedFriendId);
     if (friend) {
       const c = A.state.conversations.find((x) => x.id === friend.conversationId);
-      pane.innerHTML = A.chat.profileHtml(friend.user, c);
+      setPane(A.chat.profileHtml(friend.user, c));
       return;
     }
   }
@@ -1150,16 +1157,16 @@ A.chat.renderDetail = function () {
   if (conv) {
     if (conv.type === 'group') {
       A.chat.loadGroup(conv.groupId).then((g) => {
-        if (A.state.activeId === conv.id) pane.innerHTML = A.chat.groupDetailHtml(g, conv);
+        if (A.state.activeId === conv.id) setPane(A.chat.groupDetailHtml(g, conv));
       }).catch(() => {});
-      pane.innerHTML = A.chat.groupDetailHtml(A.state.detailGroup && A.state.detailGroup.id === conv.groupId ? A.state.detailGroup : null, conv);
+      setPane(A.chat.groupDetailHtml(A.state.detailGroup && A.state.detailGroup.id === conv.groupId ? A.state.detailGroup : null, conv));
     } else {
       const friend = A.state.friends.find((f) => f.user.id === conv.peerId);
       const user = friend ? friend.user : {
         id: conv.peerId, nickname: conv.title, username: '', bio: conv.description,
         avatar: conv.avatar, avatarUrl: conv.avatarUrl, online: conv.onlineCount > 0, role: 'user', lastSeen: null,
       };
-      pane.innerHTML = A.chat.profileHtml(user, conv);
+      setPane(A.chat.profileHtml(user, conv));
     }
     return;
   }
@@ -1475,6 +1482,10 @@ A.chat.openFriendProfile = function (userId) {
   } else {
     A.chat.renderList();
     A.chat.renderDetail();
+  }
+  // 手机/平板上资料面板是抽屉，需要显式打开
+  if (window.matchMedia('(max-width: 1200px)').matches) {
+    document.getElementById('app').classList.add('detail-open');
   }
   A.nav.sync();
 };

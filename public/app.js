@@ -72,6 +72,7 @@
     'send-image': () => A.chat.sendImage(),
     'view-image': (el) => A.chat.viewImage(el.dataset.url),
     'notice-close': () => A.chat.dismissNotice(),
+    'detail-close': () => document.getElementById('app').classList.remove('detail-open'),
     'notice-view': () => A.chat.viewNotice(),
 
     // 管理后台

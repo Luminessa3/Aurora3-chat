@@ -809,6 +809,7 @@ A.setView = function (view) {
   document.querySelectorAll('.rail-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   const app = document.getElementById('app');
   app.classList.remove('chat-open');
+  app.classList.remove('detail-open');
   app.classList.toggle('admin-mode', view === 'admin');
 
   const title = document.getElementById('listTitle');
