@@ -1022,4 +1022,6 @@ window.__AURORA_LOCALES__.en = {
   "，10 分钟内有效": ", valid for 10 minutes",
   "，跳过 ": ", skipped ",
   "，跳过 {1} 个": ", skipped {1}",
+  "切换深色模式": "Switch to dark mode",
+  "切换浅色模式": "Switch to light mode",
 };

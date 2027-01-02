@@ -393,6 +393,11 @@
     localeBtnAuth.textContent = A.locale === 'en' ? '中文' : 'English';
     localeBtnAuth.addEventListener('click', () => A.setLocale(nextLocale()));
   }
+  const themeBtn = document.getElementById('themeBtn');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => A.toggleTheme());
+    A.applyThemeLabels();
+  }
   document.getElementById('infoBtn').addEventListener('click', () => {
     if (!A.state.activeId) return;
     const app = document.getElementById('app');

@@ -59,6 +59,22 @@ A.setLocale = function (locale) {
   else reload();
 };
 
+// 深色模式：只存浏览器本地，不进用户资料
+A.theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+A.applyThemeLabels = function () {
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.title = A.theme === 'dark' ? A.t('切换浅色模式') : A.t('切换深色模式');
+};
+A.setTheme = function (theme) {
+  A.theme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', A.theme);
+  try { localStorage.setItem('aurora.theme', A.theme); } catch (e) { /* 隐私模式 */ }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', A.theme === 'dark' ? '#0e1014' : '#f6f4ee');
+  A.applyThemeLabels();
+};
+A.toggleTheme = function () { A.setTheme(A.theme === 'dark' ? 'light' : 'dark'); };
+
 A.i18n.syncUser = function (user) {
   if (!user) return;
   let saved = null;
